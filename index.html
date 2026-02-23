@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CrisisSync — UN SDG 17 Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#060b14;color:#e2e8f0;font-family:'DM Sans',sans-serif;height:100vh;overflow:hidden;display:flex}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:#060b14}
+::-webkit-scrollbar-thumb{background:#1e293b;border-radius:3px}
+select option{background:#1e293b}
+input,select,textarea{font-family:'DM Sans',sans-serif}
+@keyframes slideIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* LAYOUT */
+#sidebar{width:220px;min-width:220px;background:#040d1c;border-right:1px solid #0f2040;display:flex;flex-direction:column;transition:width .25s;overflow:hidden}
+#sidebar.collapsed{width:58px;min-width:58px}
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+#topbar{background:#040d1c;border-bottom:1px solid #0f2040;padding:0 20px;height:56px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+#page{flex:1;overflow-y:auto;padding:20px}
+
+/* SIDEBAR */
+.sidebar-logo{padding:15px 13px;border-bottom:1px solid #0f2040;display:flex;align-items:center;gap:9px}
+.logo-icon{width:32px;height:32px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.sidebar-role{padding:9px 13px;border-bottom:1px solid #0f2040}
+.sidebar-role label{font-size:9px;color:#334155;text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:5px}
+.sidebar-role select{width:100%;background:#0f1f38;border:1px solid #1e293b;border-radius:6px;color:#e2e8f0;padding:5px 8px;font-size:11px}
+nav{flex:1;padding:8px 5px;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.nav-btn{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;border:none;background:transparent;color:#475569;cursor:pointer;width:100%;text-align:left;border-left:2px solid transparent;transition:all .15s;font-size:12px;white-space:nowrap;overflow:hidden}
+.nav-btn:hover{background:rgba(59,130,246,.08);color:#93c5fd}
+.nav-btn.active{background:rgba(59,130,246,.12);color:#93c5fd;border-left-color:#3b82f6;font-weight:600}
+.nav-icon{font-size:15px;flex-shrink:0}
+.collapse-btn{margin:8px 5px;width:calc(100% - 10px);background:#0f1f38;border:none;border-radius:8px;color:#475569;padding:7px;cursor:pointer;font-size:13px}
+
+/* CARDS */
+.card{background:#0a1628;border:1px solid #1e293b;border-radius:12px;padding:16px}
+.card-title{font-family:'Space Grotesk',sans-serif;font-size:12px;color:#94a3b8;letter-spacing:1px;text-transform:uppercase;margin-bottom:13px}
+
+/* STATUS BADGE */
+.badge{padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;white-space:nowrap;display:inline-block}
+
+/* BUTTONS */
+.btn{border:none;border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:600;transition:opacity .15s}
+.btn:hover{opacity:.85}
+.btn-primary{background:linear-gradient(135deg,#3b82f6,#8b5cf6);color:#fff;padding:8px 15px;font-size:12px}
+.btn-ai{background:linear-gradient(135deg,#4c1d95,#1e3a8a);border:1px solid #7c3aed;color:#c4b5fd;padding:7px 13px;font-size:11px}
+.btn-ghost{background:#1e293b;border:1px solid #334155;color:#94a3b8;padding:8px 16px;font-size:12px}
+
+/* INPUTS */
+.inp{width:100%;background:#1e293b;border:1px solid #334155;border-radius:8px;color:#e2e8f0;padding:9px 11px;font-size:12px;outline:none}
+.inp:focus{border-color:#3b82f6}
+.mini-inp{background:#1e293b;border:1px solid #334155;border-radius:7px;color:#e2e8f0;padding:5px 9px;font-size:11px;outline:none}
+
+/* TOAST */
+#toast-stack{position:fixed;top:64px;right:16px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none;max-width:360px}
+.toast{border-radius:12px;padding:12px 14px;animation:slideIn .3s ease}
+
+/* MODAL */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:#0a1628;border-radius:16px;border:1px solid #1e293b;width:100%;max-height:90vh;overflow:auto;box-shadow:0 24px 80px rgba(0,0,0,.7)}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid #1e293b}
+.modal-body{padding:18px}
+
+/* GRID UTILS */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.grid-auto{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.flex-row{display:flex;align-items:center;gap:10px}
+.flex-col{display:flex;flex-direction:column;gap:10px}
+
+/* COUNTDOWN */
+.countdown-bar{border-radius:8px;padding:8px 12px}
+.bar-track{height:5px;background:#0f1f38;border-radius:3px}
+.bar-fill{height:100%;border-radius:3px;transition:width 1s linear}
+
+/* NOTIF PANEL */
+#notif-panel{position:absolute;top:42px;right:0;width:360px;background:#0a1628;border:1px solid #1e293b;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.7);z-index:1000;overflow:hidden;display:none}
+#notif-panel.open{display:block}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;padding:7px 10px;color:#475569;font-size:9px;text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid #1e293b}
+td{padding:8px 10px;border-bottom:1px solid #0f1f38}
+
+/* PROGRESS */
+.progress{height:6px;background:#1e293b;border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;border-radius:3px}
+
+/* LIVE DOT */
+.live-dot{width:7px;height:7px;border-radius:50%;background:#22c55e;display:inline-block;animation:pulse 1.5s infinite}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🌐</div>
+    <div class="sidebar-text">
+      <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:13px;color:#fff">CrisisSync</div>
+      <div style="font-size:9px;color:#334155;letter-spacing:1px">UN SDG 17</div>
+    </div>
+  </div>
+  <div class="sidebar-role" id="role-section">
+    <label>Role</label>
+    <select id="role-select" onchange="changeRole(this.value)">
+      <option value="admin">👑 Admin</option>
+      <option value="ngo">🏢 NGO</option>
+      <option value="volunteer">🙋 Volunteer</option>
+      <option value="community">👥 Community</option>
+    </select>
+  </div>
+  <nav id="nav-items"></nav>
+  <button class="collapse-btn" onclick="toggleSidebar()" id="collapse-btn">◀</button>
+</aside>
+
+<!-- MAIN -->
+<div id="main">
+  <!-- TOPBAR -->
+  <header id="topbar">
+    <div class="flex-row" style="gap:12px">
+      <h1 id="page-title" style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;color:#fff"></h1>
+      <div id="topbar-filters" style="display:flex;gap:7px"></div>
+    </div>
+    <div class="flex-row" style="gap:10px">
+      <div class="flex-row" style="background:#0f2040;border:1px solid #1e3a5f;border-radius:20px;padding:4px 12px;gap:6px">
+        <span class="live-dot"></span>
+        <span style="color:#93c5fd;font-weight:600;font-size:11px">AI MONITOR LIVE</span>
+      </div>
+      <button class="btn btn-primary" id="report-btn" onclick="openNewIncident()" style="display:none">+ Report Incident</button>
+      <div style="position:relative">
+        <button onclick="toggleNotif()" style="width:36px;height:36px;background:#0f1f38;border:none;border-radius:10px;cursor:pointer;font-size:17px;display:flex;align-items:center;justify-content:center">🔔</button>
+        <div id="notif-badge" style="position:absolute;top:-4px;right:-4px;width:18px;height:18px;background:#ef4444;border-radius:50%;font-size:9px;display:none;align-items:center;justify-content:center;color:#fff;font-weight:700">0</div>
+        <div id="notif-panel">
+          <div style="padding:13px 16px;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center">
+            <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:13px;color:#fff">🔔 AI Event Log</div>
+            <button onclick="toggleNotif()" style="background:none;border:none;color:#475569;cursor:pointer;font-size:16px">✕</button>
+          </div>
+          <div id="notif-list" style="max-height:380px;overflow-y:auto"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- TOAST -->
+  <div id="toast-stack"></div>
+
+  <!-- PAGE -->
+  <div id="page"></div>
+</div>
+
+<!-- MODALS -->
+<div id="modal-container"></div>
+
+<script>
+// ═══════════════════════════════════════════
+// DATA & CONFIG
+// ═══════════════════════════════════════════
+const ACCEPT_TIMEOUT_SEC = 60;
+const STALL_TIMEOUT_SEC  = 120;
+const CHECK_INTERVAL_MS  = 3000;
+
+const NGO_NAMES = ["RedRelief Global","MediCore Aid","ShelterNow","FoodBridge","RescueNet","HopeAlliance","CrisisReach","SafeHarbor","AidForward","PeoplePower"];
+const REGIONS   = [{n:"Mumbai",lat:19.076,lng:72.877},{n:"Delhi",lat:28.613,lng:77.209},{n:"Chennai",lat:13.083,lng:80.270},{n:"Bangalore",lat:12.971,lng:77.594},{n:"Kolkata",lat:22.572,lng:88.363},{n:"Hyderabad",lat:17.385,lng:78.486},{n:"Ahmedabad",lat:23.022,lng:72.572},{n:"Pune",lat:18.520,lng:73.856},{n:"Jaipur",lat:26.912,lng:75.787},{n:"Surat",lat:21.170,lng:72.831}];
+const SKILLS    = ["food","medical","shelter","rescue"];
+const HELP_ICON = {food:"🍞",medical:"🏥",shelter:"🏠",rescue:"🚁"};
+const URGENCY_COLOR = {low:"#22c55e",medium:"#f59e0b",high:"#ef4444",critical:"#7c3aed"};
+const STATUS_COLOR  = {Pending:"#64748b",Assigned:"#3b82f6","In Progress":"#f59e0b",Completed:"#22c55e",Failed:"#ef4444"};
+const STATUS_LIST   = ["Pending","Assigned","In Progress","Completed","Failed"];
+const HELP_TYPES    = ["food","medical","shelter","rescue"];
+const URGENCY_LIST  = ["low","medium","high","critical"];
+
+function rnd(a,b){return Math.random()*(b-a)+a;}
+function rndInt(a,b){return Math.floor(rnd(a,b+1));}
+function pick(arr){return arr[rndInt(0,arr.length-1)];}
+function now(){return new Date().toISOString();}
+function timeSince(iso){return (Date.now()-new Date(iso).getTime())/1000;}
+
+// ── STATE ──
+let state = {
+  ngos: [], incidents: [], role: "admin", tab: "dashboard",
+  notifLog: [], recoveryLog: [], expandedInc: null,
+  filterStatus: "All", filterHelp: "All", search: "",
+  sidebarCollapsed: false, ticker: 0
+};
+
+// ── GENERATE DATA ──
+function generateNGOs(){
+  return NGO_NAMES.map((name,i)=>{
+    const r=REGIONS[i];
+    return{id:`ngo_${i+1}`,name,lat:r.lat+rnd(-0.5,0.5),lng:r.lng+rnd(-0.5,0.5),region:r.n,
+      skills:SKILLS.filter(()=>Math.random()>0.35),
+      resources:{food:rndInt(10,100),medical:rndInt(5,80),shelter:rndInt(5,60),rescue:rndInt(2,40)},
+      workload:rndInt(0,5),trustScore:Math.round(rnd(2.5,5)*10)/10,totalRatings:rndInt(5,120),status:"active"};
+  });
+}
+function generateIncidents(){
+  return Array.from({length:50},(_,i)=>{
+    const r=pick(REGIONS);const helpType=pick(HELP_TYPES);const urgency=pick(URGENCY_LIST);
+    const si=rndInt(0,4);const status=STATUS_LIST[si];
+    const assignedNGO=si>0?pick(state.ngos):null;
+    const createdAt=new Date(Date.now()-rndInt(1,7)*86400000-rndInt(0,23)*3600000).toISOString();
+    return{id:`inc_${i+1}`,title:`${helpType[0].toUpperCase()+helpType.slice(1)} Emergency #${i+1}`,
+      lat:r.lat+rnd(-0.8,0.8),lng:r.lng+rnd(-0.8,0.8),region:r.n,helpType,urgency,status,
+      affectedPeople:rndInt(5,500),description:`Urgent ${helpType} assistance needed in ${r.n}.`,
+      assignedNGO:assignedNGO?assignedNGO.id:null,assignedNGOName:assignedNGO?assignedNGO.name:null,
+      assignedAt:assignedNGO?new Date(new Date(createdAt).getTime()+rndInt(0,10)*60000).toISOString():null,
+      createdAt,lastUpdated:new Date(new Date(createdAt).getTime()+rndInt(0,5)*3600000).toISOString(),
+      previousNGOs:[],reassignCount:0,feedback:[]};
+  });
+}
+
+// ═══════════════════════════════════════════
+// AI ENGINE
+// ═══════════════════════════════════════════
+function haversine(la1,ln1,la2,ln2){
+  const R=6371,dLat=(la2-la1)*Math.PI/180,dLng=(ln2-ln1)*Math.PI/180;
+  const a=Math.sin(dLat/2)**2+Math.cos(la1*Math.PI/180)*Math.cos(la2*Math.PI/180)*Math.sin(dLng/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+function scoreNGO(ngo,inc){
+  const dist=haversine(ngo.lat,ngo.lng,inc.lat,inc.lng);
+  const d=Math.max(0,100-dist*0.5);
+  const sk=ngo.skills.includes(inc.helpType)?100:20;
+  const res=Math.min(100,(ngo.resources[inc.helpType]||0)*2);
+  const wl=Math.max(0,100-ngo.workload*12);
+  const tr=(ngo.trustScore/5)*100;
+  return{ngoId:ngo.id,ngoName:ngo.name,total:Math.round(d*.30+sk*.25+res*.20+wl*.15+tr*.10),
+    breakdown:{dist:Math.round(d),skill:sk,resource:Math.round(res),workload:Math.round(wl),trust:Math.round(tr)},distance:Math.round(dist)};
+}
+function rankNGOs(inc,exclude=[]){
+  return state.ngos.filter(n=>n.status==="active"&&!exclude.includes(n.id))
+    .map(n=>scoreNGO(n,inc)).sort((a,b)=>b.total-a.total);
+}
+
+// ═══════════════════════════════════════════
+// NOTIFICATIONS & TOASTS
+// ═══════════════════════════════════════════
+const BG_MAP={info:"#0f2040",warning:"#3d2a00",error:"#3d0a0a",success:"#0a2e1a"};
+const BD_MAP={info:"#3b82f6",warning:"#f59e0b",error:"#ef4444",success:"#22c55e"};
+const DOT_MAP={info:"#3b82f6",warning:"#f59e0b",error:"#ef4444",success:"#22c55e"};
+
+function pushToast(msg,type="info",icon="🤖"){
+  const id=Date.now()+Math.random();
+  const t=new Date().toLocaleTimeString();
+  const e={id,msg,type,icon,time:t};
+  state.notifLog.unshift(e);
+  if(state.notifLog.length>100)state.notifLog.pop();
+  renderNotifBadge();renderNotifList();
+
+  const stack=document.getElementById("toast-stack");
+  const div=document.createElement("div");
+  div.className="toast";
+  div.style.background=BG_MAP[type];
+  div.style.border=`1px solid ${BD_MAP[type]}`;
+  div.style.boxShadow=`0 4px 24px ${BD_MAP[type]}44`;
+  div.innerHTML=`<div style="display:flex;gap:9px;align-items:flex-start"><span style="font-size:22px;flex-shrink:0">${icon}</span><div><div style="font-weight:600;font-size:12px;color:#fff;line-height:1.45">${msg}</div><div style="font-size:10px;color:#475569;margin-top:3px">${t}</div></div></div>`;
+  stack.insertBefore(div,stack.firstChild);
+  while(stack.children.length>4)stack.removeChild(stack.lastChild);
+  setTimeout(()=>div.remove(),7000);
+}
+
+function renderNotifBadge(){
+  const b=document.getElementById("notif-badge");
+  if(state.notifLog.length>0){b.style.display="flex";b.textContent=Math.min(state.notifLog.length,99);}
+}
+function renderNotifList(){
+  const el=document.getElementById("notif-list");
+  if(!el)return;
+  if(state.notifLog.length===0){el.innerHTML=`<div style="padding:20px;text-align:center;color:#334155;font-size:12px">No events yet</div>`;return;}
+  el.innerHTML=state.notifLog.map(n=>`
+    <div style="padding:9px 16px;border-bottom:1px solid #0f1f38;display:flex;gap:9px;align-items:flex-start">
+      <div style="width:7px;height:7px;border-radius:50%;background:${DOT_MAP[n.type]};margin-top:4px;flex-shrink:0"></div>
+      <div><div style="font-size:11px;color:#e2e8f0;line-height:1.4">${n.msg}</div><div style="font-size:10px;color:#334155;margin-top:2px">${n.time}</div></div>
+    </div>`).join("");
+}
+function toggleNotif(){document.getElementById("notif-panel").classList.toggle("open");}
+
+// ═══════════════════════════════════════════
+// AI RECOVERY ENGINE (runs every 3s)
+// ═══════════════════════════════════════════
+setInterval(()=>{
+  let changed=false;
+  state.incidents=state.incidents.map(inc=>{
+    // RULE 1: Assigned but not accepted
+    if(inc.status==="Assigned"&&inc.assignedAt){
+      if(timeSince(inc.assignedAt)>ACCEPT_TIMEOUT_SEC){
+        const excl=[...(inc.previousNGOs||[]),inc.assignedNGO].filter(Boolean);
+        const scores=rankNGOs(inc,excl);changed=true;
+        if(scores.length>0){
+          const next=scores[0];
+          const log={id:Date.now()+Math.random(),incidentTitle:inc.title,fromNGO:inc.assignedNGOName,toNGO:next.ngoName,reason:"No acceptance within timeout",aiScore:next.total,time:new Date().toLocaleTimeString()};
+          state.recoveryLog.unshift(log);
+          pushToast(`🔄 AUTO-REASSIGN: "${inc.title}"\n${inc.assignedNGOName} timed out → ${next.ngoName} (Score: ${next.total}/100)`,"warning","🤖");
+          state.ngos=state.ngos.map(n=>{
+            if(n.id===inc.assignedNGO)return{...n,workload:Math.max(0,n.workload-1)};
+            if(n.id===next.ngoId)return{...n,workload:n.workload+1};return n;
+          });
+          return{...inc,previousNGOs:[...(inc.previousNGOs||[]),inc.assignedNGO],assignedNGO:next.ngoId,assignedNGOName:next.ngoName,assignedAt:now(),lastUpdated:now(),reassignCount:(inc.reassignCount||0)+1,status:"Assigned"};
+        }else{
+          pushToast(`🚨 FAILED: "${inc.title}" — All NGOs exhausted!`,"error","⚠️");
+          return{...inc,status:"Failed",lastUpdated:now(),reassignCount:(inc.reassignCount||0)+1};
+        }
+      }
+    }
+    // RULE 2: In Progress stalled
+    if(inc.status==="In Progress"&&inc.lastUpdated){
+      if(timeSince(inc.lastUpdated)>STALL_TIMEOUT_SEC){
+        const excl=[...(inc.previousNGOs||[]),inc.assignedNGO].filter(Boolean);
+        const scores=rankNGOs(inc,excl);changed=true;
+        if(scores.length>0){
+          const next=scores[0];
+          const log={id:Date.now()+Math.random(),incidentTitle:inc.title,fromNGO:inc.assignedNGOName,toNGO:next.ngoName,reason:"Task stalled",aiScore:next.total,time:new Date().toLocaleTimeString()};
+          state.recoveryLog.unshift(log);
+          pushToast(`⚠️ STALL: "${inc.title}" stalled → ${next.ngoName}`,"warning","🤖");
+          state.ngos=state.ngos.map(n=>{
+            if(n.id===inc.assignedNGO)return{...n,workload:Math.max(0,n.workload-1),trustScore:Math.max(1,+((n.trustScore-.1).toFixed(1)))};
+            if(n.id===next.ngoId)return{...n,workload:n.workload+1};return n;
+          });
+          return{...inc,previousNGOs:[...(inc.previousNGOs||[]),inc.assignedNGO],assignedNGO:next.ngoId,assignedNGOName:next.ngoName,assignedAt:now(),lastUpdated:now(),reassignCount:(inc.reassignCount||0)+1,status:"Assigned"};
+        }
+      }
+    }
+    // RULE 3: Pending too long — auto assign
+    if(inc.status==="Pending"){
+      if(timeSince(inc.createdAt)>ACCEPT_TIMEOUT_SEC/2){
+        const scores=rankNGOs(inc,[]);
+        if(scores.length>0){changed=true;
+          const best=scores[0];
+          const log={id:Date.now()+Math.random(),incidentTitle:inc.title,fromNGO:"Unassigned",toNGO:best.ngoName,reason:"Auto initial assignment",aiScore:best.total,time:new Date().toLocaleTimeString()};
+          state.recoveryLog.unshift(log);
+          pushToast(`📋 AI ASSIGNED: "${inc.title}" → ${best.ngoName} (Score: ${best.total}/100)`,"info","🤖");
+          state.ngos=state.ngos.map(n=>n.id===best.ngoId?{...n,workload:n.workload+1}:n);
+          return{...inc,status:"Assigned",assignedNGO:best.ngoId,assignedNGOName:best.ngoName,assignedAt:now(),lastUpdated:now()};
+        }
+      }
+    }
+    return inc;
+  });
+  if(changed)renderPage();
+},CHECK_INTERVAL_MS);
+
+// Ticker for countdowns
+setInterval(()=>{state.ticker++;updateCountdowns();},1000);
+
+function updateCountdowns(){
+  document.querySelectorAll(".countdown-item").forEach(el=>{
+    const assignedAt=el.dataset.assignedAt;
+    const threshold=+el.dataset.threshold;
+    const elapsed=timeSince(assignedAt);
+    const remaining=Math.max(0,threshold-elapsed);
+    const pct=Math.min(100,(elapsed/threshold)*100);
+    const urgent=pct>75;
+    const mins=Math.floor(remaining/60);
+    const secs=Math.floor(remaining%60);
+    const fill=el.querySelector(".bar-fill");
+    const timeEl=el.querySelector(".cd-time");
+    const label=el.querySelector(".cd-label");
+    const hint=el.querySelector(".cd-hint");
+    if(fill)fill.style.width=pct+"%";
+    if(timeEl)timeEl.textContent=`${mins}:${secs.toString().padStart(2,"0")}`;
+    el.style.background=urgent?"#2d0a0a":"#1e293b";
+    el.style.border=`1px solid ${urgent?(el.dataset.color||"#ef4444"):"#334155"}`;
+    if(hint)hint.style.display=urgent?"block":"none";
+  });
+}
+
+// ═══════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════
+const NAV_ALL=[{id:"dashboard",icon:"📊",label:"Mission Control"},{id:"map",icon:"🗺️",label:"Live Map"},{id:"incidents",icon:"🚨",label:"Incidents"},{id:"ngos",icon:"🏢",label:"NGO Partners"},{id:"recovery",icon:"🤖",label:"AI Recovery Engine"},{id:"analytics",icon:"📈",label:"Analytics"}];
+const NAV_NGO=[{id:"dashboard",icon:"📊",label:"Dashboard"},{id:"myincidents",icon:"🚨",label:"My Tasks"},{id:"recovery",icon:"🤖",label:"AI Recovery"}];
+const NAV_VOL=[{id:"dashboard",icon:"📊",label:"Dashboard"},{id:"incidents",icon:"🚨",label:"Incidents"},{id:"map",icon:"🗺️",label:"Map"}];
+const NAV_COM=[{id:"dashboard",icon:"📊",label:"Overview"},{id:"incidents",icon:"🚨",label:"Incidents"},{id:"feedback",icon:"⭐",label:"Give Feedback"}];
+
+function getNav(){return state.role==="ngo"?NAV_NGO:state.role==="volunteer"?NAV_VOL:state.role==="community"?NAV_COM:NAV_ALL;}
+
+function renderSidebar(){
+  const nav=document.getElementById("nav-items");
+  nav.innerHTML=getNav().map(item=>`<button class="nav-btn ${state.tab===item.id?"active":""}" onclick="goTab('${item.id}')"><span class="nav-icon">${item.icon}</span><span class="nav-label">${item.label}</span></button>`).join("");
+  document.querySelectorAll(".nav-label,.sidebar-text,.sidebar-role").forEach(el=>{
+    el.style.display=state.sidebarCollapsed?"none":"";
+  });
+  document.getElementById("collapse-btn").textContent=state.sidebarCollapsed?"▶":"◀";
+}
+
+function goTab(t){state.tab=t;renderSidebar();renderPage();}
+function changeRole(r){state.role=r;state.tab="dashboard";renderSidebar();renderPage();}
+function toggleSidebar(){
+  state.sidebarCollapsed=!state.sidebarCollapsed;
+  const s=document.getElementById("sidebar");
+  s.classList.toggle("collapsed",state.sidebarCollapsed);
+  renderSidebar();
+}
+
+const TAB_TITLE={dashboard:"Mission Control",map:"Live Incident Map",incidents:"Incident Management",ngos:"NGO Partners",recovery:"🤖 AI Autonomous Recovery Engine",analytics:"Analytics",feedback:"Community Feedback",myincidents:"My Assigned Tasks"};
+
+// ═══════════════════════════════════════════
+// PAGE RENDERER
+// ═══════════════════════════════════════════
+function renderPage(){
+  const page=document.getElementById("page");
+  document.getElementById("page-title").textContent=TAB_TITLE[state.tab]||state.tab;
+  const reportBtn=document.getElementById("report-btn");
+  reportBtn.style.display=(state.role==="admin"||state.role==="volunteer")?"":"none";
+
+  // Filters topbar
+  const fb=document.getElementById("topbar-filters");
+  if(state.tab==="incidents"||state.tab==="myincidents"){
+    fb.innerHTML=`<input class="mini-inp" placeholder="Search…" value="${state.search}" oninput="state.search=this.value;renderPage()" style="width:140px">
+    <select class="mini-inp" onchange="state.filterStatus=this.value;renderPage()">
+      ${["All",...STATUS_LIST].map(s=>`<option ${state.filterStatus===s?"selected":""}>${s}</option>`).join("")}
+    </select>
+    <select class="mini-inp" onchange="state.filterHelp=this.value;renderPage()">
+      ${["All",...HELP_TYPES].map(h=>`<option ${state.filterHelp===h?"selected":""}>${h}</option>`).join("")}
+    </select>`;
+  }else{fb.innerHTML="";}
+
+  switch(state.tab){
+    case "dashboard":   page.innerHTML=renderDashboard();break;
+    case "map":         page.innerHTML=renderMap();break;
+    case "incidents":   page.innerHTML=renderIncidents(getFilteredIncs());break;
+    case "myincidents": page.innerHTML=renderIncidents(getFilteredIncs().slice(0,15));break;
+    case "ngos":        page.innerHTML=renderNGOs();break;
+    case "recovery":    page.innerHTML=renderRecovery();break;
+    case "analytics":   page.innerHTML=renderAnalytics();break;
+    case "feedback":    page.innerHTML=renderFeedback();break;
+    default: page.innerHTML="";
+  }
+  updateCountdowns();
+}
+
+function getStats(){
+  const i=state.incidents;
+  return{total:i.length,pending:i.filter(x=>x.status==="Pending").length,assigned:i.filter(x=>x.status==="Assigned").length,inProgress:i.filter(x=>x.status==="In Progress").length,completed:i.filter(x=>x.status==="Completed").length,failed:i.filter(x=>x.status==="Failed").length,critical:i.filter(x=>x.urgency==="critical").length,totalAffected:i.reduce((s,x)=>s+x.affectedPeople,0),reassignments:state.recoveryLog.length};
+}
+function getFilteredIncs(){
+  return state.incidents.filter(i=>{
+    if(state.filterStatus!=="All"&&i.status!==state.filterStatus)return false;
+    if(state.filterHelp!=="All"&&i.helpType!==state.filterHelp)return false;
+    if(state.search&&!i.title.toLowerCase().includes(state.search.toLowerCase())&&!i.region.toLowerCase().includes(state.search.toLowerCase()))return false;
+    return true;
+  });
+}
+
+// ═══════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════
+function renderDashboard(){
+  const s=getStats();
+  const watched=state.incidents.filter(i=>(i.status==="Assigned"||i.status==="In Progress")&&i.assignedAt).slice(0,6);
+  const topNGOs=[...state.ngos].sort((a,b)=>b.trustScore-a.trustScore).slice(0,5);
+  const recentEvents=state.recoveryLog.slice(0,5);
+
+  const cards=[{l:"Total",v:s.total,c:"#3b82f6",i:"🚨"},{l:"Pending",v:s.pending,c:"#64748b",i:"⏳"},{l:"Assigned",v:s.assigned,c:"#3b82f6",i:"📋"},{l:"In Progress",v:s.inProgress,c:"#f59e0b",i:"⚡"},{l:"Completed",v:s.completed,c:"#22c55e",i:"✅"},{l:"Failed",v:s.failed,c:"#ef4444",i:"❌"},{l:"AI Reassigns",v:s.reassignments,c:"#8b5cf6",i:"🔄"},{l:"People Affected",v:s.totalAffected.toLocaleString(),c:"#06b6d4",i:"👥"}];
+
+  return`<div style="display:flex;flex-direction:column;gap:16px;animation:fadeUp .4s ease">
+  <div class="grid-auto">${cards.map(c=>`<div class="card" style="border-color:${c.c}22;position:relative;overflow:hidden">
+    <div style="position:absolute;right:10px;top:10px;font-size:22px;opacity:.1">${c.i}</div>
+    <div style="font-size:9px;color:#475569;text-transform:uppercase;letter-spacing:1px;margin-bottom:7px">${c.l}</div>
+    <div style="font-size:24px;font-weight:700;color:${c.c};font-family:'Space Grotesk',sans-serif">${c.v}</div>
+  </div>`).join("")}</div>
+
+  <div class="card" style="border-color:#1e3a5f">
+    <div class="flex-row" style="margin-bottom:13px">
+      <span class="live-dot"></span>
+      <div class="card-title" style="margin:0">LIVE AI MONITORING BOARD</div>
+      <span style="font-size:10px;color:#334155;margin-left:auto">Accept: ${ACCEPT_TIMEOUT_SEC}s · Stall: ${STALL_TIMEOUT_SEC}s</span>
+    </div>
+    ${watched.length===0?`<div style="text-align:center;color:#334155;padding:16px;font-size:12px">No active assignments being monitored.</div>`:`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px">${watched.map(inc=>`
+      <div style="background:#060b14;border-radius:10px;padding:12px;border:1px solid #1e293b">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:7px">
+          <div><div style="font-weight:600;color:#fff;font-size:12px">${inc.title}</div>
+          <div style="font-size:10px;color:#475569">${inc.assignedNGOName} · ${inc.region}</div></div>
+          ${inc.reassignCount>0?`<span style="background:#8b5cf622;color:#a78bfa;font-size:9px;padding:2px 7px;border-radius:4px">↺${inc.reassignCount}x</span>`:""}
+        </div>
+        ${countdownHTML(inc.status==="Assigned"?inc.assignedAt:inc.lastUpdated,inc.status==="Assigned"?ACCEPT_TIMEOUT_SEC:STALL_TIMEOUT_SEC,inc.status==="Assigned"?"⏱ Auto-reassign if not accepted":"⏱ Auto-reassign if stalled",inc.status==="Assigned"?"#ef4444":"#f59e0b")}
+      </div>`).join("")}</div>`}
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">RECENT AI EVENTS</div>
+      ${recentEvents.length===0?`<div style="text-align:center;color:#334155;font-size:12px;padding:14px">AI monitoring… no events yet</div>`
+      :recentEvents.map(e=>`<div style="padding:7px 0;border-bottom:1px solid #0f1f38;font-size:11px">
+        <div style="color:#e2e8f0;font-weight:500">${e.incidentTitle}</div>
+        <div style="color:#64748b;margin-top:2px"><span style="color:#ef4444">${e.fromNGO}</span><span style="color:#8b5cf6;margin:0 5px">→</span><span style="color:#22c55e">${e.toNGO}</span><span style="color:#3b82f6;margin-left:6px">Score: ${e.aiScore}</span></div>
+        <div style="color:#334155;font-size:9px;margin-top:1px">${e.reason} · ${e.time}</div>
+      </div>`).join("")}
+    </div>
+    <div class="card">
+      <div class="card-title">TOP NGOs</div>
+      ${topNGOs.map((n,i)=>`<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #0f1f38">
+        <div style="width:22px;height:22px;background:linear-gradient(135deg,#1e3a5f,#312e81);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#93c5fd;flex-shrink:0">#${i+1}</div>
+        <div style="flex:1"><div style="font-size:12px;font-weight:600;color:#e2e8f0">${n.name}</div><div style="font-size:9px;color:#475569">${n.skills.join(", ")}</div></div>
+        <div style="text-align:right"><div style="font-size:12px;font-weight:700;color:#fbbf24">⭐${n.trustScore}</div><div style="font-size:9px;color:#475569">load:${n.workload}</div></div>
+      </div>`).join("")}
+    </div>
+  </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════
+// MAP
+// ═══════════════════════════════════════════
+function renderMap(){
+  const W=800,H=500,LAT_MIN=8,LAT_MAX=37,LNG_MIN=68,LNG_MAX=97;
+  function proj(lat,lng){return{x:(lng-LNG_MIN)/(LNG_MAX-LNG_MIN)*W,y:H-(lat-LAT_MIN)/(LAT_MAX-LAT_MIN)*H};}
+
+  const incMarkers=state.incidents.map(inc=>{
+    const{x,y}=proj(inc.lat,inc.lng);const c=URGENCY_COLOR[inc.urgency];
+    return`<g transform="translate(${x},${y})" onclick="mapClick(this,'inc','${inc.id}')" style="cursor:pointer">
+      ${inc.urgency==="critical"?`<circle r="10" fill="${c}" opacity="0.2"><animate attributeName="r" values="8;16;8" dur="2s" repeatCount="indefinite"/></circle>`:""}
+      <circle r="5" fill="${c}" stroke="#060b14" stroke-width="1.2"/>
+    </g>`;}).join("");
+
+  const ngoMarkers=state.ngos.map(ngo=>{
+    const{x,y}=proj(ngo.lat,ngo.lng);
+    return`<g transform="translate(${x},${y})" onclick="mapClick(this,'ngo','${ngo.id}')" style="cursor:pointer">
+      <circle r="9" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5"/>
+      <text text-anchor="middle" dominant-baseline="central" font-size="9">🏢</text>
+    </g>`;}).join("");
+
+  return`<div class="card" style="animation:fadeUp .4s ease">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15px;color:#fff">🗺️ Live Incident Map — India</div>
+    </div>
+    <div style="position:relative">
+      <svg width="100%" viewBox="0 0 ${W} ${H}" style="background:#060b14;border-radius:10px;border:1px solid #1e293b" id="map-svg">
+        ${[...Array(8)].map((_,i)=>`<line x1="${i*W/7}" y1="0" x2="${i*W/7}" y2="${H}" stroke="#0f1f38" stroke-width="0.8"/>`).join("")}
+        ${[...Array(6)].map((_,i)=>`<line x1="0" y1="${i*H/5}" x2="${W}" y2="${i*H/5}" stroke="#0f1f38" stroke-width="0.8"/>`).join("")}
+        ${ngoMarkers}${incMarkers}
+      </svg>
+      <div id="map-tooltip" style="display:none;position:absolute;background:#1e293b;border:1px solid #334155;border-radius:10px;padding:9px 13px;font-size:11px;max-width:210px;top:28px;left:28px;z-index:10;pointer-events:none"></div>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:10px;flex-wrap:wrap">
+      ${Object.entries(URGENCY_COLOR).map(([u,c])=>`<div style="display:flex;align-items:center;gap:5px;font-size:10px"><div style="width:8px;height:8px;border-radius:50%;background:${c}"></div><span style="color:#64748b;text-transform:capitalize">${u}</span></div>`).join("")}
+      <div style="display:flex;align-items:center;gap:5px;font-size:10px"><div style="width:8px;height:8px;border:1.5px solid #3b82f6;border-radius:50%"></div><span style="color:#64748b">NGO</span></div>
+    </div>
+  </div>`;
+}
+
+function mapClick(el,type,id){
+  const tt=document.getElementById("map-tooltip");
+  if(type==="inc"){
+    const inc=state.incidents.find(i=>i.id===id);if(!inc)return;
+    tt.style.display="block";
+    tt.innerHTML=`<div style="font-weight:700;color:#fff;margin-bottom:3px">${inc.title}</div>
+      <div style="color:#94a3b8">📍${inc.region} · 👥${inc.affectedPeople}</div>
+      <div style="color:${URGENCY_COLOR[inc.urgency]}">⚠ ${inc.urgency}</div>
+      ${inc.assignedNGOName?`<div style="color:#60a5fa">→ ${inc.assignedNGOName}</div>`:""}
+      ${badgeHTML(inc.status)}`;
+  }else{
+    const ngo=state.ngos.find(n=>n.id===id);if(!ngo)return;
+    tt.style.display="block";
+    tt.innerHTML=`<div style="font-weight:700;color:#fff;margin-bottom:3px">${ngo.name}</div>
+      <div style="color:#94a3b8">📍${ngo.region}</div>
+      <div style="color:#fbbf24">⭐${ngo.trustScore} · load:${ngo.workload}</div>
+      <div style="color:#94a3b8">${ngo.skills.join(", ")}</div>`;
+  }
+  setTimeout(()=>{tt.style.display="none";},3000);
+}
+
+// ═══════════════════════════════════════════
+// INCIDENTS
+// ═══════════════════════════════════════════
+function renderIncidents(incs){
+  return`<div style="display:flex;flex-direction:column;gap:8px;animation:fadeUp .4s ease">
+    <div style="font-size:11px;color:#475569;margin-bottom:3px">Showing ${incs.length} incidents</div>
+    ${incs.map(inc=>incidentCard(inc)).join("")}
+  </div>`;
+}
+
+function incidentCard(inc){
+  const isExp=state.expandedInc===inc.id;
+  return`<div style="background:#0a1628;border:1px solid ${isExp?"#3b82f6":"#1e293b"};border-radius:12px;overflow:hidden">
+    <div onclick="toggleInc('${inc.id}')" style="display:flex;align-items:center;gap:11px;padding:11px 15px;cursor:pointer">
+      <div style="width:36px;height:36px;background:${URGENCY_COLOR[inc.urgency]}22;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0">${HELP_ICON[inc.helpType]}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:600;color:#fff;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${inc.title}</div>
+        <div style="font-size:10px;color:#475569;margin-top:2px">📍${inc.region} · 👥${inc.affectedPeople} people · ${new Date(inc.createdAt).toLocaleDateString()}</div>
+      </div>
+      <div style="display:flex;gap:5px;align-items:center;flex-shrink:0">
+        ${inc.reassignCount>0?`<span style="background:#8b5cf622;color:#a78bfa;font-size:9px;padding:2px 6px;border-radius:4px;font-weight:700">↺${inc.reassignCount}</span>`:""}
+        <span style="background:${URGENCY_COLOR[inc.urgency]}22;color:${URGENCY_COLOR[inc.urgency]};padding:2px 7px;border-radius:4px;font-size:10px;font-weight:600;text-transform:capitalize">${inc.urgency}</span>
+        ${badgeHTML(inc.status)}
+        <span style="color:#334155;font-size:11px">${isExp?"▲":"▼"}</span>
+      </div>
+    </div>
+    ${isExp?incidentDetail(inc):""}
+  </div>`;
+}
+
+function incidentDetail(inc){
+  const isAdmin=state.role==="admin";
+  const prevNGONames=inc.previousNGOs.map(id=>{const n=state.ngos.find(x=>x.id===id);return n?n.name:id;});
+  return`<div style="border-top:1px solid #1e293b;padding:14px">
+    ${inc.status==="Assigned"&&inc.assignedAt?`<div style="margin-bottom:12px">${countdownHTML(inc.assignedAt,ACCEPT_TIMEOUT_SEC,"⏱ AI auto-reassign countdown","#ef4444")}</div>`:""}
+    ${inc.status==="In Progress"&&inc.lastUpdated?`<div style="margin-bottom:12px">${countdownHTML(inc.lastUpdated,STALL_TIMEOUT_SEC,"⏱ AI stall detection countdown","#f59e0b")}</div>`:""}
+    <div class="grid-2" style="gap:9px;margin-bottom:12px">
+      ${infoRow("Help Type",`${HELP_ICON[inc.helpType]} ${inc.helpType}`)}
+      ${infoRow("Assigned NGO",inc.assignedNGOName||"—")}
+      ${infoRow("Urgency",inc.urgency)}
+      ${infoRow("Reassignments",inc.reassignCount)}
+      ${infoRow("Last Updated",new Date(inc.lastUpdated).toLocaleString())}
+      ${infoRow("Reported By",inc.reportedBy)}
+    </div>
+    ${prevNGONames.length>0?`<div style="background:#060b14;border-radius:8px;padding:10px;margin-bottom:10px;font-size:11px">
+      <div style="color:#8b5cf6;font-weight:700;margin-bottom:6px">📜 AI Reassignment Chain</div>
+      ${prevNGONames.map((n,i)=>`<div style="color:#64748b;margin-bottom:3px">#${i+1} <span style="color:#94a3b8">${n}</span> <span style="color:#ef4444;font-size:9px">✗ timed out</span></div>`).join("")}
+      <div style="color:#22c55e;font-weight:600;margin-top:4px">→ Current: ${inc.assignedNGOName||"—"}</div>
+    </div>`:""}
+    <p style="margin:0 0 12px;font-size:11px;color:#94a3b8;background:#060b14;padding:10px;border-radius:8px">${inc.description}</p>
+    <div style="display:flex;gap:7px;flex-wrap:wrap">
+      ${isAdmin&&(inc.status==="Pending"||inc.status==="Assigned")?`<button class="btn btn-ai" onclick="openAIPanel('${inc.id}')">🤖 AI Smart Assign</button>`:""}
+      ${isAdmin?STATUS_LIST.filter(s=>s!==inc.status).map(s=>`<button onclick="updateStatus('${inc.id}','${s}')" style="background:#0f1f38;border:1px solid ${STATUS_COLOR[s]};border-radius:8px;color:${STATUS_COLOR[s]};padding:7px 11px;font-size:10px;cursor:pointer">${s}</button>`).join(""):""}
+      ${inc.status==="Completed"?`<button onclick="openFeedback('${inc.id}')" style="background:#1e293b;border:1px solid #fbbf24;border-radius:8px;color:#fbbf24;padding:7px 13px;font-size:11px;cursor:pointer">⭐ Rate NGO</button>`:""}
+    </div>
+  </div>`;
+}
+
+function toggleInc(id){state.expandedInc=state.expandedInc===id?null:id;renderPage();}
+
+// ═══════════════════════════════════════════
+// NGOs
+// ═══════════════════════════════════════════
+function renderNGOs(){
+  const sorted=[...state.ngos].sort((a,b)=>b.trustScore-a.trustScore);
+  return`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:12px;animation:fadeUp .4s ease">
+    ${sorted.map((ngo,i)=>{
+      const done=state.incidents.filter(x=>x.assignedNGO===ngo.id&&x.status==="Completed").length;
+      const active=state.incidents.filter(x=>x.assignedNGO===ngo.id&&["Assigned","In Progress"].includes(x.status)).length;
+      return`<div class="card" style="position:relative">
+        <div style="position:absolute;top:12px;right:12px;font-size:10px;color:#334155;background:#1e293b;padding:2px 8px;border-radius:4px">#${i+1}</div>
+        <div class="flex-row" style="margin-bottom:11px">
+          <div style="width:38px;height:38px;background:linear-gradient(135deg,#1e3a5f,#1e293b);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:19px">🏢</div>
+          <div><div style="font-weight:700;color:#fff;font-size:13px">${ngo.name}</div><div style="font-size:10px;color:#64748b">📍${ngo.region}</div></div>
+        </div>
+        <div style="display:flex;justify-content:space-around;margin-bottom:10px">
+          ${[{v:`⭐${ngo.trustScore}`,l:"Trust",c:"#fbbf24"},{v:ngo.workload,l:"Load",c:"#60a5fa"},{v:done,l:"Done",c:"#34d399"},{v:active,l:"Active",c:"#f59e0b"}].map(s=>`<div style="text-align:center"><div style="font-size:14px;font-weight:700;color:${s.c}">${s.v}</div><div style="font-size:9px;color:#475569">${s.l}</div></div>`).join("")}
+        </div>
+        <div class="progress" style="margin-bottom:9px"><div class="progress-fill" style="width:${(ngo.trustScore/5)*100}%;background:linear-gradient(90deg,#f59e0b,#fbbf24)"></div></div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap">${ngo.skills.map(s=>`<span style="background:#1e3a5f;border:1px solid #3b82f6;border-radius:4px;padding:2px 7px;font-size:10px;color:#93c5fd">${HELP_ICON[s]} ${s}</span>`).join("")}</div>
+      </div>`;
+    }).join("")}
+  </div>`;
+}
+
+// ═══════════════════════════════════════════
+// AI RECOVERY CENTER
+// ═══════════════════════════════════════════
+function renderRecovery(){
+  const active=state.incidents.filter(i=>(i.status==="Assigned"||i.status==="In Progress")&&i.assignedAt);
+  const s=getStats();
+  const rules=[{icon:"⏱️",title:`Accept Timeout: ${ACCEPT_TIMEOUT_SEC}s`,desc:"NGO must accept or AI reassigns to next best",color:"#ef4444"},{icon:"⚠️",title:`Stall Timeout: ${STALL_TIMEOUT_SEC}s`,desc:"No progress detected → AI reassigns instantly",color:"#f59e0b"},{icon:"🔄",title:"Cascading Reassign",desc:"Previous NGOs are excluded from future assignments",color:"#8b5cf6"},{icon:"📉",title:"Trust Penalty",desc:"Stalling NGO loses 0.1 trust score",color:"#ec4899"}];
+
+  return`<div style="display:flex;flex-direction:column;gap:16px;animation:fadeUp .4s ease">
+    <div style="background:linear-gradient(135deg,#0f1f38,#1e0a3d);border-radius:14px;padding:22px;border:1px solid #7c3aed44;display:flex;align-items:center;gap:18px">
+      <div style="width:60px;height:60px;background:linear-gradient(135deg,#7c3aed,#3b82f6);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:30px;flex-shrink:0">🤖</div>
+      <div style="flex:1">
+        <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:17px;color:#fff;margin-bottom:4px">Autonomous AI Recovery Engine</div>
+        <div style="font-size:12px;color:#a78bfa;line-height:1.6">Zero human intervention required. Monitors all tasks every ${CHECK_INTERVAL_MS/1000}s. Failed/stalled tasks are automatically reassigned to the next best-scored NGO.</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;background:#22c55e18;border:1px solid #22c55e;border-radius:20px;padding:8px 16px;flex-shrink:0">
+        <span class="live-dot"></span><span style="color:#22c55e;font-weight:700;font-size:12px">ACTIVE</span>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px">
+      ${rules.map(r=>`<div class="card" style="border-color:${r.color}33">
+        <div style="font-size:26px;margin-bottom:7px">${r.icon}</div>
+        <div style="font-weight:600;color:#fff;font-size:12px;margin-bottom:4px">${r.title}</div>
+        <div style="font-size:11px;color:#64748b">${r.desc}</div>
+      </div>`).join("")}
+    </div>
+
+    <div class="card">
+      <div class="flex-row" style="margin-bottom:13px">
+        <span class="live-dot"></span>
+        <div class="card-title" style="margin:0">LIVE COUNTDOWN MONITORS — ${active.length} INCIDENTS</div>
+      </div>
+      ${active.length===0?`<div style="text-align:center;color:#334155;padding:18px;font-size:12px">No active incidents to monitor.</div>`
+      :`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px">
+        ${active.map(inc=>`<div style="background:#060b14;border-radius:10px;padding:12px;border:1px solid #1e293b">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px">
+            <div>
+              <div style="font-weight:600;color:#fff;font-size:12px">${inc.title}</div>
+              <div style="font-size:10px;color:#64748b">${inc.assignedNGOName} · ${inc.region}</div>
+            </div>
+            ${inc.reassignCount>0?`<span style="background:#8b5cf622;color:#a78bfa;font-size:9px;padding:2px 7px;border-radius:4px">↺${inc.reassignCount}x</span>`:""}
+          </div>
+          ${inc.status==="Assigned"?countdownHTML(inc.assignedAt,ACCEPT_TIMEOUT_SEC,"AI reassigns if not accepted","#ef4444"):countdownHTML(inc.lastUpdated,STALL_TIMEOUT_SEC,"AI reassigns if stalled","#f59e0b")}
+        </div>`).join("")}
+      </div>`}
+    </div>
+
+    <div class="card">
+      <div class="card-title">📋 AI REASSIGNMENT AUDIT LOG — ${state.recoveryLog.length} EVENTS</div>
+      ${state.recoveryLog.length===0?`<div style="text-align:center;color:#334155;padding:18px;font-size:12px">No reassignments yet. System is watching…</div>`
+      :`<div style="display:flex;flex-direction:column;gap:6px">
+        ${state.recoveryLog.map((e,i)=>`<div style="display:flex;gap:11px;align-items:flex-start;padding:10px 13px;background:${i===0?"#1e1045":"#060b14"};border-radius:10px;border:1px solid ${i===0?"#7c3aed44":"#1e293b"}">
+          <div style="width:28px;height:28px;background:linear-gradient(135deg,#7c3aed,#3b82f6);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0">🤖</div>
+          <div style="flex:1">
+            <div style="font-weight:600;color:#fff;font-size:12px">${e.incidentTitle}</div>
+            <div style="font-size:11px;color:#94a3b8;margin-top:2px"><span style="color:#ef4444">${e.fromNGO}</span><span style="color:#8b5cf6;margin:0 5px">→</span><span style="color:#22c55e">${e.toNGO}</span><span style="color:#3b82f6;margin-left:7px;font-weight:600">Score: ${e.aiScore}/100</span></div>
+            <div style="font-size:10px;color:#475569;margin-top:2px">${e.reason} · ${e.time}</div>
+          </div>
+        </div>`).join("")}
+      </div>`}
+    </div>
+
+    <div class="grid-4">
+      ${[{v:state.recoveryLog.length,l:"Total Reassignments",c:"#8b5cf6",i:"🔄"},{v:s.completed,l:"Completed",c:"#22c55e",i:"✅"},{v:s.failed,l:"Failed",c:"#ef4444",i:"❌"},{v:`${CHECK_INTERVAL_MS/1000}s`,l:"Check Interval",c:"#3b82f6",i:"⏱️"}].map(x=>`<div class="card" style="border-color:${x.c}33;text-align:center">
+        <div style="font-size:22px;margin-bottom:4px">${x.i}</div>
+        <div style="font-size:24px;font-weight:700;color:${x.c};font-family:'Space Grotesk',sans-serif">${x.v}</div>
+        <div style="font-size:9px;color:#475569">${x.l}</div>
+      </div>`).join("")}
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════
+// ANALYTICS
+// ═══════════════════════════════════════════
+function renderAnalytics(){
+  const byRegion={};state.incidents.forEach(i=>{byRegion[i.region]=(byRegion[i.region]||0)+1;});
+  const rd=Object.entries(byRegion).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const maxR=Math.max(...rd.map(r=>r[1]));
+  const s=getStats();
+
+  return`<div style="display:flex;flex-direction:column;gap:18px;animation:fadeUp .4s ease">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">INCIDENTS BY REGION</div>
+        ${rd.map(([r,c])=>`<div style="margin-bottom:9px">
+          <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px"><span style="color:#e2e8f0">${r}</span><span style="color:#60a5fa;font-weight:600">${c}</span></div>
+          <div class="progress"><div class="progress-fill" style="width:${(c/maxR)*100}%;background:linear-gradient(90deg,#3b82f6,#8b5cf6)"></div></div>
+        </div>`).join("")}
+      </div>
+      <div class="card">
+        <div class="card-title">STATUS BREAKDOWN</div>
+        ${STATUS_LIST.map(st=>{const ct=state.incidents.filter(i=>i.status===st).length;const pct=Math.round(ct/Math.max(1,state.incidents.length)*100);return`<div style="margin-bottom:9px">
+          <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px"><span style="color:#e2e8f0">${st}</span><span style="color:${STATUS_COLOR[st]};font-weight:600">${ct} (${pct}%)</span></div>
+          <div class="progress"><div class="progress-fill" style="width:${pct}%;background:${STATUS_COLOR[st]}"></div></div>
+        </div>`;}).join("")}
+        <div style="margin-top:14px;padding:12px;background:#060b14;border-radius:10px">
+          <div style="font-size:11px;color:#64748b;margin-bottom:4px">Completion Rate</div>
+          <div style="font-size:26px;font-weight:700;color:#22c55e;font-family:'Space Grotesk',sans-serif">${Math.round(s.completed/Math.max(1,s.total)*100)}%</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">NGO PERFORMANCE LEADERBOARD</div>
+      <table>
+        <thead><tr><th>Rank</th><th>NGO</th><th>Trust</th><th>Workload</th><th>Skills</th><th>Ratings</th></tr></thead>
+        <tbody>${[...state.ngos].sort((a,b)=>b.trustScore-a.trustScore).slice(0,10).map((n,i)=>`<tr>
+          <td style="color:#64748b">${i===0?"🥇":i===1?"🥈":i===2?"🥉":"#"+(i+1)}</td>
+          <td style="font-weight:600;color:#e2e8f0">${n.name}</td>
+          <td><span style="color:#fbbf24;font-weight:700">⭐${n.trustScore}</span></td>
+          <td style="color:#60a5fa">${n.workload}</td>
+          <td style="color:#94a3b8">${n.skills.join(", ")}</td>
+          <td style="color:#64748b">${n.totalRatings}</td>
+        </tr>`).join("")}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════
+// FEEDBACK
+// ═══════════════════════════════════════════
+function renderFeedback(){
+  const done=state.incidents.filter(i=>i.status==="Completed");
+  return`<div style="display:flex;flex-direction:column;gap:9px;animation:fadeUp .4s ease">
+    <div class="card" style="font-size:11px;color:#94a3b8">⭐ Rate NGO performance. Your ratings directly update the AI trust score used in future automatic assignments.</div>
+    ${done.length===0?`<div style="text-align:center;color:#334155;padding:40px">No completed incidents yet.</div>`
+    :done.map(inc=>`<div class="card" style="display:flex;align-items:center;gap:11px">
+      <div style="font-size:24px">${HELP_ICON[inc.helpType]}</div>
+      <div style="flex:1"><div style="font-weight:600;color:#fff;font-size:12px">${inc.title}</div>
+      <div style="font-size:10px;color:#64748b">${inc.assignedNGOName||"—"} · ${inc.region}${inc.feedback.length>0?` · ⭐${inc.feedback.length} review(s)`:""}</div></div>
+      <button onclick="openFeedback('${inc.id}')" style="background:#1e293b;border:1px solid #fbbf24;border-radius:8px;color:#fbbf24;padding:7px 13px;font-size:11px;font-weight:600;cursor:pointer">Rate</button>
+    </div>`).join("")}
+  </div>`;
+}
+
+// ═══════════════════════════════════════════
+// MODALS
+// ═══════════════════════════════════════════
+function openNewIncident(){
+  document.getElementById("modal-container").innerHTML=`
+  <div class="modal-bg" onclick="if(event.target===this)closeModal()">
+    <div class="modal" style="max-width:490px">
+      <div class="modal-header">
+        <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:14px;color:#fff">🚨 Report New Incident</div>
+        <button onclick="closeModal()" style="background:#1e293b;border:none;border-radius:6px;color:#94a3b8;width:26px;height:26px;cursor:pointer;font-size:13px">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:11px">
+        <div><label style="font-size:10px;color:#475569;text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:5px">Title</label>
+        <input class="inp" id="ni-title" placeholder="Describe the emergency…"/></div>
+        <div class="grid-2">
+          <div><label style="font-size:10px;color:#475569;text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:5px">Help Type</label>
+          <select class="inp" id="ni-help">${HELP_TYPES.map(h=>`<option value="${h}">${HELP_ICON[h]} ${h}</option>`).join("")}</select></div>
+          <div><label style="font-size:10px;color:#475569;text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:5px">Urgency</label>
+          <select class="inp" id="ni-urgency">${URGENCY_LIST.map(u=>`<option value="${u}">${u}</option>`).join("")}</select></div>
+        </div>
+        <div><label style="font-size:10px;color:#475569;text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:5px">Affected People</label>
+        <input class="inp" id="ni-people" type="number" value="50"/></div>
+        <div><label style="font-size:10px;color:#475569;text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:5px">Description</label>
+        <textarea class="inp" id="ni-desc" rows="3" placeholder="Situation details…" style="resize:vertical"></textarea></div>
+        <div style="background:#1e1045;border-radius:8px;padding:10px;font-size:11px;color:#a78bfa">🤖 AI will auto-assign within ${ACCEPT_TIMEOUT_SEC/2}s. If the NGO doesn't respond, it auto-reassigns — no action needed from you.</div>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+          <button class="btn btn-primary" onclick="submitNewInc()">Submit Report</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function submitNewInc(){
+  const title=document.getElementById("ni-title").value.trim();
+  if(!title)return;
+  const region=pick(REGIONS);
+  state.incidents.unshift({
+    id:`inc_${Date.now()}`,title,helpType:document.getElementById("ni-help").value,
+    urgency:document.getElementById("ni-urgency").value,
+    affectedPeople:+document.getElementById("ni-people").value||50,
+    description:document.getElementById("ni-desc").value||"",
+    lat:region.lat+rnd(-0.5,0.5),lng:region.lng+rnd(-0.5,0.5),region:region.n,
+    status:"Pending",createdAt:now(),lastUpdated:now(),assignedAt:null,
+    reportedBy:"volunteer_current",feedback:[],previousNGOs:[],reassignCount:0,
+    assignedNGO:null,assignedNGOName:null
+  });
+  pushToast(`🆕 Incident reported: ${title} — AI monitoring started`,"success","📋");
+  closeModal();renderPage();
+}
+
+function openAIPanel(incId){
+  const inc=state.incidents.find(i=>i.id===incId);if(!inc)return;
+  const scores=rankNGOs(inc,[]);
+  document.getElementById("modal-container").innerHTML=`
+  <div class="modal-bg" onclick="if(event.target===this)closeModal()">
+    <div class="modal" style="max-width:680px">
+      <div class="modal-header">
+        <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:14px;color:#fff">🤖 AI Smart Assignment Engine</div>
+        <button onclick="closeModal()" style="background:#1e293b;border:none;border-radius:6px;color:#94a3b8;width:26px;height:26px;cursor:pointer;font-size:13px">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="background:#1e1045;border-radius:8px;padding:10px;font-size:11px;color:#a78bfa;margin-bottom:12px">Ranking ${scores.length} NGOs for: <strong style="color:#fff">${inc.title}</strong></div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          ${scores.slice(0,6).map((s,i)=>`<div style="background:#1e293b;border-radius:10px;padding:12px;border:1px solid ${i===0?"#7c3aed":"#334155"};position:relative">
+            ${i===0?`<div style="position:absolute;top:-8px;right:12px;background:linear-gradient(135deg,#7c3aed,#3b82f6);border-radius:4px;padding:2px 10px;font-size:10px;font-weight:700;color:#fff">🏆 BEST MATCH</div>`:""}
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <div style="font-weight:600;color:#fff;font-size:12px">#${i+1} ${s.ngoName}</div>
+              <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:17px;color:${i===0?"#a78bfa":"#64748b"}">${s.total}<span style="font-size:9px;color:#475569">/100</span></div>
+            </div>
+            <div style="font-size:10px;color:#64748b;margin-bottom:6px">📍 ${s.distance}km away</div>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px">
+              ${Object.entries(s.breakdown).map(([k,v])=>`<div style="background:#0f1f38;border-radius:4px;padding:2px 6px;font-size:9px"><span style="color:#475569">${k}: </span><span style="color:#60a5fa;font-weight:600">${v}</span></div>`).join("")}
+            </div>
+            <div class="progress"><div class="progress-fill" style="width:${s.total}%;background:${i===0?"linear-gradient(90deg,#7c3aed,#3b82f6)":"#334155"}"></div></div>
+            ${i===0?`<button onclick="doAssign('${incId}','${s.ngoId}','${s.ngoName}')" style="margin-top:10px;width:100%;background:linear-gradient(135deg,#7c3aed,#3b82f6);border:none;border-radius:8px;color:#fff;padding:9px;font-size:12px;font-weight:600;cursor:pointer">✅ Assign ${s.ngoName}</button>`:""}
+          </div>`).join("")}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function doAssign(incId,ngoId,ngoName){
+  state.incidents=state.incidents.map(i=>i.id!==incId?i:{...i,status:"Assigned",assignedNGO:ngoId,assignedNGOName:ngoName,assignedAt:now(),lastUpdated:now()});
+  state.ngos=state.ngos.map(n=>n.id===ngoId?{...n,workload:n.workload+1}:n);
+  pushToast(`✅ Manually assigned ${ngoName}`,"success","👤");
+  closeModal();renderPage();
+}
+
+let feedbackStars=0;
+function openFeedback(incId){
+  const inc=state.incidents.find(i=>i.id===incId);if(!inc)return;
+  feedbackStars=0;
+  document.getElementById("modal-container").innerHTML=`
+  <div class="modal-bg" onclick="if(event.target===this)closeModal()">
+    <div class="modal" style="max-width:490px">
+      <div class="modal-header">
+        <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:14px;color:#fff">⭐ Rate NGO Performance</div>
+        <button onclick="closeModal()" style="background:#1e293b;border:none;border-radius:6px;color:#94a3b8;width:26px;height:26px;cursor:pointer;font-size:13px">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:12px">
+        <div style="font-size:12px;color:#94a3b8">Rating <strong style="color:#fff">${inc.assignedNGOName}</strong> for <strong style="color:#fff">${inc.title}</strong></div>
+        <div style="display:flex;gap:8px;justify-content:center" id="stars-row">
+          ${[1,2,3,4,5].map(n=>`<span onclick="setStars(${n},'${incId}')" style="font-size:36px;cursor:pointer;color:#334155" data-star="${n}">☆</span>`).join("")}
+        </div>
+        <div><label style="font-size:10px;color:#475569;text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:5px">Comment</label>
+        <textarea class="inp" id="fb-comment" rows="3" placeholder="Share your experience…" style="resize:vertical"></textarea></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+          <button onclick="submitFeedback('${incId}')" style="background:linear-gradient(135deg,#f59e0b,#d97706);border:none;border-radius:8px;color:#fff;padding:9px 18px;font-size:12px;font-weight:600;cursor:pointer">Submit</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function setStars(n,incId){
+  feedbackStars=n;
+  document.querySelectorAll("[data-star]").forEach(el=>{
+    const s=+el.dataset.star;el.textContent=s<=n?"★":"☆";el.style.color=s<=n?"#fbbf24":"#334155";
+  });
+}
+
+function submitFeedback(incId){
+  if(!feedbackStars)return;
+  const inc=state.incidents.find(i=>i.id===incId);if(!inc||!inc.assignedNGO)return;
+  const comment=document.getElementById("fb-comment").value;
+  state.incidents=state.incidents.map(i=>i.id!==incId?i:{...i,feedback:[...i.feedback,{stars:feedbackStars,comment,time:now()}]});
+  state.ngos=state.ngos.map(n=>{
+    if(n.id!==inc.assignedNGO)return n;
+    const total=n.totalRatings+1;
+    return{...n,trustScore:Math.min(5,Math.round(((n.trustScore*n.totalRatings+feedbackStars)/total)*10)/10),totalRatings:total};
+  });
+  pushToast(`⭐ Feedback saved — trust score updated`,"success","⭐");
+  closeModal();renderPage();
+}
+
+function updateStatus(incId,newStatus){
+  state.incidents=state.incidents.map(i=>i.id!==incId?i:{...i,status:newStatus,lastUpdated:now()});
+  if(newStatus==="Completed"){const inc=state.incidents.find(i=>i.id===incId);if(inc?.assignedNGO)state.ngos=state.ngos.map(n=>n.id===inc.assignedNGO?{...n,workload:Math.max(0,n.workload-1)}:n);}
+  pushToast(`📋 Status updated to ${newStatus}`,"info","📋");
+  renderPage();
+}
+
+function closeModal(){document.getElementById("modal-container").innerHTML="";}
+
+// ═══════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════
+function badgeHTML(status){
+  return`<span class="badge" style="background:${STATUS_COLOR[status]}22;color:${STATUS_COLOR[status]}">${status}</span>`;
+}
+function infoRow(label,val){
+  return`<div><div style="font-size:9px;color:#475569;text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px">${label}</div><div style="font-size:12px;color:#e2e8f0;font-weight:500">${val}</div></div>`;
+}
+function countdownHTML(assignedAt,threshold,label,color){
+  const elapsed=timeSince(assignedAt);
+  const remaining=Math.max(0,threshold-elapsed);
+  const pct=Math.min(100,(elapsed/threshold)*100);
+  const urgent=pct>75;
+  const mins=Math.floor(remaining/60);
+  const secs=Math.floor(remaining%60);
+  return`<div class="countdown-bar countdown-item" data-assigned-at="${assignedAt}" data-threshold="${threshold}" data-color="${color}" style="background:${urgent?"#2d0a0a":"#1e293b"};border:1px solid ${urgent?color:"#334155"}">
+    <div style="display:flex;justify-content:space-between;font-size:10px;color:${urgent?color:"#64748b"};margin-bottom:4px">
+      <span class="cd-label">${label}</span>
+      <span class="cd-time" style="font-weight:700;font-family:'Space Grotesk',sans-serif;font-size:13px">${mins}:${secs.toString().padStart(2,"0")}</span>
+    </div>
+    <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${urgent?color:"#3b82f6"}"></div></div>
+    <div class="cd-hint" style="font-size:9px;color:${color};margin-top:4px;font-weight:600;display:${urgent?"block":"none"}">⚡ AI will auto-reassign when timer hits 0:00</div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+state.ngos = generateNGOs();
+state.incidents = generateIncidents();
+renderSidebar();
+renderPage();
+</script>
+</body>
+</html>
